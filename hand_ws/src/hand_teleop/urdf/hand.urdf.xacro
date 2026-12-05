@@ -1,0 +1,232 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="hand">
+
+  <!-- ===================== 材料 ===================== -->
+  <material name="grey">
+    <color rgba="0.62 0.62 0.68 1.0"/>
+  </material>
+  <material name="dark_grey">
+    <color rgba="0.36 0.36 0.42 1.0"/>
+  </material>
+
+  <!-- ===================== 尺寸参数（米） ===================== -->
+  <xacro:property name="palm_x" value="0.025"/>   <!-- 手掌厚度 -->
+  <xacro:property name="palm_y" value="0.095"/>   <!-- 手掌宽度 -->
+  <xacro:property name="palm_z" value="0.11"/>    <!-- 手掌高度 -->
+  <xacro:property name="prox_len" value="0.05"/>  <!-- 近端指节长度 -->
+  <xacro:property name="dist_len" value="0.038"/> <!-- 远端指节长度 -->
+
+  <!-- ===================== 手指宏 =====================
+       name: 手指名
+       y:    在手掌宽度方向上的偏移（米）
+  -->
+  <xacro:macro name="finger" params="name y">
+    <!-- 近端指节 -->
+    <link name="${name}_prox">
+      <visual>
+        <geometry>
+          <box size="0.018 0.018 ${prox_len}"/>
+        </geometry>
+        <origin xyz="0 0 ${prox_len/2}" rpy="0 0 0"/>
+        <material name="grey"/>
+      </visual>
+      <collision>
+        <geometry>
+          <box size="0.018 0.018 ${prox_len}"/>
+        </geometry>
+        <origin xyz="0 0 ${prox_len/2}" rpy="0 0 0"/>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 ${prox_len/2}" rpy="0 0 0"/>
+        <mass value="0.02"/>
+        <inertia ixx="4e-6" ixy="0" ixz="0" iyy="4e-6" iyz="0" izz="4e-6"/>
+      </inertial>
+    </link>
+
+    <!-- 掌指关节 MCP -->
+    <joint name="${name}_mcp" type="revolute">
+      <parent link="palm"/>
+      <child link="${name}_prox"/>
+      <origin xyz="0 ${y} ${palm_z/2}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="-1.5708" upper="0.0" effort="2.0" velocity="3.0"/>
+      <dynamics damping="0.5" friction="0.1"/>
+    </joint>
+
+    <!-- 远端指节 -->
+    <link name="${name}_dist">
+      <visual>
+        <geometry>
+          <box size="0.015 0.015 ${dist_len}"/>
+        </geometry>
+        <origin xyz="0 0 ${dist_len/2}" rpy="0 0 0"/>
+        <material name="dark_grey"/>
+      </visual>
+      <collision>
+        <geometry>
+          <box size="0.015 0.015 ${dist_len}"/>
+        </geometry>
+        <origin xyz="0 0 ${dist_len/2}" rpy="0 0 0"/>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 ${dist_len/2}" rpy="0 0 0"/>
+        <mass value="0.015"/>
+        <inertia ixx="2e-6" ixy="0" ixz="0" iyy="2e-6" iyz="0" izz="2e-6"/>
+      </inertial>
+    </link>
+
+    <!-- 近端指间关节 PIP -->
+    <joint name="${name}_pip" type="revolute">
+      <parent link="${name}_prox"/>
+      <child link="${name}_dist"/>
+      <origin xyz="0 0 ${prox_len}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="-1.5708" upper="0.0" effort="1.5" velocity="3.0"/>
+      <dynamics damping="0.5" friction="0.1"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- ===================== 固定到世界的 base ===================== -->
+  <link name="world"/>
+  <gazebo reference="world">
+    <static>true</static>
+  </gazebo>
+
+  <!-- ===================== 手掌 ===================== -->
+  <link name="palm">
+    <visual>
+      <geometry>
+        <box size="${palm_x} ${palm_y} ${palm_z}"/>
+      </geometry>
+      <material name="dark_grey"/>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="${palm_x} ${palm_y} ${palm_z}"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="0.15"/>
+      <inertia ixx="1e-4" ixy="0" ixz="0" iyy="1e-4" iyz="0" izz="1e-4"/>
+    </inertial>
+  </link>
+
+  <joint name="world_to_palm" type="fixed">
+    <parent link="world"/>
+    <child link="palm"/>
+    <origin xyz="0 0 0.6" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ===================== 5 根手指 ===================== -->
+  <xacro:finger name="thumb"  y="-0.04"/>
+  <xacro:finger name="index"  y="-0.02"/>
+  <xacro:finger name="middle" y="0.0"/>
+  <xacro:finger name="ring"   y="0.02"/>
+  <xacro:finger name="pinky"  y="0.04"/>
+
+  <!-- ===================== ros2_control 硬件接口 ===================== -->
+  <ros2_control name="GazeboSystem" type="system">
+    <hardware>
+      <plugin>gazebo_ros2_control/GazeboSystem</plugin>
+    </hardware>
+
+    <joint name="thumb_mcp">
+      <command_interface name="position">
+        <param name="min">-1.5708</param>
+        <param name="max">0.0</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+    </joint>
+    <joint name="thumb_pip">
+      <command_interface name="position">
+        <param name="min">-1.5708</param>
+        <param name="max">0.0</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+    </joint>
+    <joint name="index_mcp">
+      <command_interface name="position">
+        <param name="min">-1.5708</param>
+        <param name="max">0.0</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+    </joint>
+    <joint name="index_pip">
+      <command_interface name="position">
+        <param name="min">-1.5708</param>
+        <param name="max">0.0</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+    </joint>
+    <joint name="middle_mcp">
+      <command_interface name="position">
+        <param name="min">-1.5708</param>
+        <param name="max">0.0</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+    </joint>
+    <joint name="middle_pip">
+      <command_interface name="position">
+        <param name="min">-1.5708</param>
+        <param name="max">0.0</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+    </joint>
+    <joint name="ring_mcp">
+      <command_interface name="position">
+        <param name="min">-1.5708</param>
+        <param name="max">0.0</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+    </joint>
+    <joint name="ring_pip">
+      <command_interface name="position">
+        <param name="min">-1.5708</param>
+        <param name="max">0.0</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+    </joint>
+    <joint name="pinky_mcp">
+      <command_interface name="position">
+        <param name="min">-1.5708</param>
+        <param name="max">0.0</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+    </joint>
+    <joint name="pinky_pip">
+      <command_interface name="position">
+        <param name="min">-1.5708</param>
+        <param name="max">0.0</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+    </joint>
+  </ros2_control>
+
+  <!-- ===================== 加载 gazebo_ros2_control 插件 ===================== -->
+  <gazebo>
+    <plugin name="gazebo_ros2_control" filename="libgazebo_ros2_control.so">
+      <parameters>$(find hand_teleop)/config/hand_controllers.yaml</parameters>
+    </plugin>
+  </gazebo>
+
+</robot>

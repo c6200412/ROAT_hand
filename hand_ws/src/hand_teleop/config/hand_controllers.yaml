@@ -1,0 +1,25 @@
+controller_manager:
+  ros__parameters:
+    use_sim_time: True
+    update_rate: 100  # Hz
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    hand_controller:
+      type: forward_command_controller/ForwardCommandController
+
+hand_controller:
+  ros__parameters:
+    joints:
+      - thumb_mcp
+      - thumb_pip
+      - index_mcp
+      - index_pip
+      - middle_mcp
+      - middle_pip
+      - ring_mcp
+      - ring_pip
+      - pinky_mcp
+      - pinky_pip
+    interface_name: position

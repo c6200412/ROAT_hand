@@ -1,0 +1,3 @@
+# 关闭默认串口控制台，把 UART0 完全让给我们的舵机数据协议。
+# 这样 ESP 自己的日志不会混进串口数据里。
+CONFIG_ESP_CONSOLE_NONE=y

@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ROS 2 / colcon 构建产物
+hand_ws/build/
+hand_ws/install/
+hand_ws/log/
+
+# ESP-IDF 生成文件（sdkconfig.defaults 保留）
+firmware/hand_servo_esp/build/
+firmware/hand_servo_esp/sdkconfig
+firmware/hand_servo_esp/sdkconfig.old
+firmware/hand_servo_esp/managed_components/
+firmware/hand_servo_esp/dependencies.lock
+
+# 系统 / 编辑器
+*.log
+.DS_Store
