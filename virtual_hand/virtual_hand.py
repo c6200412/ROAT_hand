@@ -386,7 +386,7 @@ def main():
                                     for k in FINGER_ORDER)
                 else:
                     line = ",".join(str(SERVO_STRAIGHT) for _ in FINGER_ORDER)
-                ser.write((line + "\n").encode())
+                ser.write((line + "\n").encode()) //发送串口数据
             except (serial.SerialException, OSError):
                 print("串口断开")
                 ser.close()
